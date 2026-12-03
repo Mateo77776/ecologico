@@ -1,0 +1,49 @@
+{% extends 'ecoapp/base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">🛒 Tu Carrito de Compras Ecológico</h2>
+
+    {% if cart.items.all %}
+        <div class="table-responsive">
+            <table class="table table-striped align-middle">
+                <thead class="table-success">
+                    <tr>
+                        <th>Producto</th>
+                        <th>Precio Unitario</th>
+                        <th>Cantidad</th>
+                        <th>Subtotal</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in cart.items.all %}
+                    <tr>
+                        <td>{{ item.product.name }}</td>
+                        <td>${{ item.price }}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>${{ item.subtotal }}</td>
+                        <td>
+                            <a href="{% url 'remove_from_cart' item.id %}" class="btn btn-danger btn-sm">Eliminar</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card p-3 mt-3 bg-light">
+            <h4>Total a Pagar: <span class="text-success">${{ cart.total_price }}</span></h4>
+            <div class="mt-3">
+                <a href="{% url 'product_list' %}" class="btn btn-secondary">Seguir Comprando</a>
+                <button class="btn btn-success" onclick="alert('¡Compra simulada con éxito! Gracias por apoyar a EcoSistema.')">Proceder al Pago</button>
+            </div>
+        </div>
+    {% else %}
+        <div class="alert alert-info">
+            Tu carrito está vacío. ¡Explora nuestros productos ecológicos y añade algunos!
+        </div>
+        <a href="{% url 'product_list' %}" class="btn btn-success">Ver Productos</a>
+    {% endif %}
+</div>
+{% endblock %}
