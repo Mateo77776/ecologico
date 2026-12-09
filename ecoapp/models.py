@@ -60,6 +60,9 @@ class Product(models.Model):
         max_digits=10, decimal_places=2, verbose_name='Precio'
     )
     stock = models.PositiveIntegerField(default=0, verbose_name='Stock disponible')
+    image = models.ImageField(
+        upload_to='products/', blank=True, null=True, verbose_name='Imagen'
+    )
     available = models.BooleanField(default=True, verbose_name='Disponible')
 
     def __str__(self):
