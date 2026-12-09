@@ -14,9 +14,10 @@ urlpatterns = [
     path('plantacion/editar/<int:pk>/', views.editar_plantacion, name='editar_plantacion'),
     path('plantacion/eliminar/<int:pk>/', views.eliminar_plantacion, name='eliminar_plantacion'),
 
-    # Rutas del Sprint 4 (Marketplace y Carrito)
+    # Rutas del Sprint 4 y Sprint 5 (Marketplace, Carrito y Checkout)
     path('productos/', views.product_list, name='product_list'),
     path('carrito/', views.view_cart, name='view_cart'),
     path('carrito/agregar/<int:product_id>/', views.add_to_cart, name='add_to_cart'),
     path('carrito/eliminar/<int:item_id>/', views.remove_from_cart, name='remove_from_cart'),
+    path('carrito/confirmar/', views.checkout, name='checkout'),
 ]

@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from .forms import PlantacionForm, ReciclajeForm
@@ -266,7 +267,7 @@ def add_to_cart(request, product_id):
 
     if not product.available or product.stock <= 0:
         messages.error(
-            request, 'El producto no está disponible o no hay stock suficiente.'
+            request, f'El producto "{product.name}" está agotado o no disponible.'
         )
         return redirect('product_list')
 
@@ -277,20 +278,3 @@ def add_to_cart(request, product_id):
 
     if not created:
         if cart_item.quantity + 1 > product.stock:
-            messages.error(request, 'No puedes agregar más unidades que el stock.')
-        else:
-            cart_item.quantity += 1
-            cart_item.save()
-            messages.success(request, 'Cantidad actualizada en el carrito.')
-    else:
-        messages.success(request, 'Producto agregado al carrito con éxito.')
-
-    return redirect('view_cart')
-
-
-@login_required
-def remove_from_cart(request, item_id):
-    cart_item = get_object_or_404(CartItem, id=item_id, cart__user=request.user)
-    cart_item.delete()
-    messages.success(request, 'Producto eliminado del carrito.')
-    return redirect('view_cart')
