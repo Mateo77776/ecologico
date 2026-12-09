@@ -222,4 +222,123 @@ def eliminar_plantacion(request, pk):
         return redirect('lista_plantacion')
     return render(
         request,
-        'ecoapp/confirmar_eliminar.
+        'ecoapp/confirmar_eliminar.html',
+        {'objeto': obj, 'volver': 'lista_plantacion'},
+    )
+
+
+# ================= MARKETPLACE, BÚSQUEDA Y CARRITO =================
+def product_list(request):
+    query = request.GET.get('q', '').strip()
+    selected_category = request.GET.get('category', '').strip()
+
+    products_qs = Product.objects.select_related('category').filter(available=True).order_by('id')
+
+    if query:
+        products_qs = products_qs.filter(name__icontains=query)
+
+    if selected_category:
+        products_qs = products_qs.filter(category_id=selected_category)
+
+    paginator = Paginator(products_qs, 6)
+    page_number = request.GET.get('page')
+    products = paginator.get_page(page_number)
+
+    categories = Category.objects.all().order_by('name')
+
+    context = {
+        'products': products,
+        'categories': categories,
+        'query': query,
+        'selected_category': selected_category,
+    }
+    return render(request, 'ecoapp/product_list.html', context)
+
+
+@login_required
+def view_cart(request):
+    cart, created = Cart.objects.get_or_create(user=request.user)
+    return render(request, 'ecoapp/cart.html', {'cart': cart})
+
+
+@login_required
+def add_to_cart(request, product_id):
+    product = get_object_or_404(Product, id=product_id)
+
+    if not product.available or product.stock <= 0:
+        messages.error(
+            request, f'El producto "{product.name}" está agotado o no disponible.'
+        )
+        return redirect('product_list')
+
+    cart, created = Cart.objects.get_or_create(user=request.user)
+    cart_item, created = CartItem.objects.get_or_create(
+        cart=cart, product=product, defaults={'price': product.price}
+    )
+
+    if not created:
+        if cart_item.quantity + 1 > product.stock:
+            messages.error(
+                request,
+                f'Stock insuficiente para "{product.name}". Solo quedan {product.stock} unidades.',
+            )
+        else:
+            cart_item.quantity += 1
+            cart_item.save()
+            messages.success(request, 'Cantidad actualizada en el carrito.')
+    else:
+        messages.success(request, 'Producto agregado al carrito con éxito.')
+
+    return redirect('view_cart')
+
+
+@login_required
+def remove_from_cart(request, item_id):
+    cart_item = get_object_or_404(CartItem, id=item_id, cart__user=request.user)
+    cart_item.delete()
+    messages.success(request, 'Producto eliminado del carrito.')
+    return redirect('view_cart')
+
+
+# ================= CHECKOUT Y DESCUENTO DE STOCK (JOHANA - SPRINT 5) =================
+@login_required
+def checkout(request):
+    cart = get_object_or_404(Cart, user=request.user)
+    items = CartItem.objects.filter(cart=cart).select_related('product')
+
+    if not items.exists():
+        messages.warning(request, 'Tu carrito está vacío.')
+        return redirect('product_list')
+
+    if request.method == 'POST':
+        try:
+            with transaction.atomic():
+                for item in items:
+                    product = Product.objects.select_for_update().get(id=item.product.id)
+
+                    if not product.available or product.stock < item.quantity:
+                        messages.error(
+                            request,
+                            f'No hay suficiente stock de "{product.name}" (disponible: {product.stock}).',
+                        )
+                        return redirect('view_cart')
+
+                    product.stock -= item.quantity
+                    if product.stock == 0:
+                        product.available = False
+                    product.save()
+
+                items.delete()
+
+            messages.success(
+                request, '¡Compra realizada con éxito! El inventario se ha actualizado.'
+            )
+            return redirect('product_list')
+
+        except Exception:
+            messages.error(
+                request, 'Ocurrió un error al procesar tu compra. Intenta nuevamente.'
+            )
+            return redirect('view_cart')
+
+    return redirect('view_cart')
